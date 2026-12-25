@@ -72,7 +72,27 @@ addEventListener('resize', () => {
 let introStart = 0;
 const clock = { last: performance.now(), t: 0 };
 
+/* Адаптивное качество: если средний кадр долго тяжёлый, упрощаем сцену. */
+const perf = { frames: 0, sum: 0, bad: 0, done: false };
+
+function watchPerf(rawMs) {
+  if (perf.done || rawMs > 250) return; // пропускаем вкладку в фоне и старт
+  perf.frames++;
+  perf.sum += rawMs;
+  if (perf.frames < 60) return;
+  const avg = perf.sum / perf.frames;
+  perf.frames = 0;
+  perf.sum = 0;
+  if (avg > 30) perf.bad++;
+  else perf.bad = 0;
+  if (perf.bad >= 2) {
+    world.downgrade();
+    perf.done = true;
+  }
+}
+
 function frame(now) {
+  watchPerf(now - clock.last);
   const dt = Math.min((now - clock.last) / 1000, 1 / 20);
   clock.last = now;
   clock.t += dt;

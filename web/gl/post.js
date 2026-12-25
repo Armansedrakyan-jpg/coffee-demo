@@ -63,12 +63,12 @@ const FinishShader = {
   `,
 };
 
-export function createPost(renderer, scene, camera, { width, height, pixelRatio }) {
+export function createPost(renderer, scene, camera, { width, height, pixelRatio, quality = 'high' }) {
   // Мультисэмпл-таргет: композитор рендерит в FBO, поэтому обычный
   // antialias рендерера здесь не работает.
   const target = new THREE.WebGLRenderTarget(width * pixelRatio, height * pixelRatio, {
     type: THREE.HalfFloatType,
-    samples: 4,
+    samples: quality === 'low' ? 0 : 4,
   });
 
   const composer = new EffectComposer(renderer, target);
@@ -82,6 +82,7 @@ export function createPost(renderer, scene, camera, { width, height, pixelRatio 
     0.85, // radius
     0.72  // threshold: в bloom попадает только реально яркое
   );
+  bloom.enabled = quality !== 'low';
   composer.addPass(bloom);
 
   // OutputPass переводит в sRGB и применяет ACES. Всё, что после него,
@@ -95,6 +96,11 @@ export function createPost(renderer, scene, camera, { width, height, pixelRatio 
     composer,
     bloom,
     finish,
+    setQuality(pr, w, h) {
+      bloom.enabled = false;
+      composer.setPixelRatio(pr);
+      composer.setSize(w, h);
+    },
     setSize(w, h) {
       composer.setSize(w, h);
       bloom.resolution.set(w, h);
