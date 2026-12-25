@@ -1020,3 +1020,8 @@ section {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Low-power mode */
+.lowfx .grain, .lowfx .cursor { display: none; }
+.lowfx * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.lowfx .topbar.is-stuck { background: rgba(7, 5, 4, 0.9); }
