@@ -6,6 +6,7 @@ import { createBeans } from './beans.js';
 import { createPost } from './post.js';
 import { createFloor } from './floor.js';
 import { createBackdrop } from './backdrop.js';
+import { createAmbient } from './ambient.js';
 import { detectQuality } from './quality.js';
 
 /**
@@ -15,24 +16,32 @@ import { detectQuality } from './quality.js';
 export function createWorld(canvas) {
   let quality = detectQuality();
   const renderer = createRenderer(canvas, quality);
-  const scene = createScene(renderer);
+  // Слабые устройства: вместо 3D-сцены один шейдерный фон (ambient.js).
+  const ambient = createAmbient();
   const camera = createCamera();
-  const lights = addLights(scene);
+  let lite = quality === 'low';
 
-  const cup = createCup(quality);
-  scene.add(cup.group);
-
-  const steam = createSteam(quality === 'low' ? 90 : 220);
-  cup.group.add(steam.mesh);
-
-  const beans = createBeans(quality === 'low' ? 24 : 46);
-  scene.add(beans.mesh);
-
-  const floor = createFloor();
-  scene.add(floor.mesh);
-
-  const backdrop = createBackdrop();
-  scene.add(backdrop.mesh);
+  let scene = null;
+  let lights = null;
+  let cup = null;
+  let steam = null;
+  let beans = null;
+  let floor = null;
+  let backdrop = null;
+  if (!lite) {
+    scene = createScene(renderer);
+    lights = addLights(scene);
+    cup = createCup(quality);
+    scene.add(cup.group);
+    steam = createSteam(220);
+    cup.group.add(steam.mesh);
+    beans = createBeans(46);
+    scene.add(beans.mesh);
+    floor = createFloor();
+    scene.add(floor.mesh);
+    backdrop = createBackdrop();
+    scene.add(backdrop.mesh);
+  }
 
   // Плоскость «стойки» с отражением — даёт контакт объекта с миром.
   let post = null;
@@ -51,7 +60,6 @@ export function createWorld(canvas) {
   const lookTarget = new THREE.Vector3(0, 0.55, 0);
   const lookNow = new THREE.Vector3(0, 0.55, 0);
 
-  let lite = quality === 'low';
   let width = 1;
   let height = 1;
   let pixelRatio = 1;
@@ -64,9 +72,11 @@ export function createWorld(canvas) {
   function setSize(w, h) {
     width = w;
     height = h;
-    pixelRatio = quality === 'low' ? Math.min(devicePixelRatio, 0.85) : Math.min(devicePixelRatio, 2);
+    pixelRatio = quality === 'low' ? Math.min(devicePixelRatio, 0.75) : Math.min(devicePixelRatio, 2);
     renderer.setPixelRatio(pixelRatio);
     resize(renderer, camera, w, h);
+    ambient.uniforms.uAspect.value = w / h;
+    if (lite) { renderer.setSize(w, h, false); return; }
     if (post) post.setSize(w, h);
     else initPost();
     if (lite) renderer.setSize(w, h, false);
@@ -117,8 +127,22 @@ export function createWorld(canvas) {
     );
   }
 
+  function updateLite(dt, time) {
+    const k = 1 - Math.exp(-dt * 4.5);
+    state.pointer.x += (state.pointerRaw.x - state.pointer.x) * k;
+    state.pointer.y += (state.pointerRaw.y - state.pointer.y) * k;
+    const u = ambient.uniforms;
+    u.uTime.value = time;
+    u.uScroll.value = state.scroll;
+    u.uAgitate.value = state.agitate;
+    u.uRoast.value = state.roast;
+    u.uPointer.value.set(state.pointer.x, -state.pointer.y);
+    renderer.render(ambient.scene, ambient.camera);
+  }
+
   function update(dt, time) {
     state.time = time;
+    if (lite) { updateLite(dt, time); return; }
 
     // Курсор сглаживаем по времени, а не по кадру: на 144 Гц не будет
     // «дрожи», на 30 — рывков.
@@ -170,22 +194,17 @@ export function createWorld(canvas) {
     lights.rim.intensity = 34 + state.roast * 8 + state.agitate * 10;
     lights.key.intensity = 2.2 + state.roast * 0.25;
 
-    if (lite) renderer.render(scene, camera);
-    else post.render(dt, time);
+    post.render(dt, time);
   }
 
   /** Понижение качества на лету, когда FPS просел. */
   function downgrade() {
-    if (quality === 'low') return false;
+    if (lite) return false;
     quality = 'low';
     lite = true;
     pixelRatio = Math.min(devicePixelRatio, 0.75);
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
-    renderer.transmissionResolutionScale = 0.35;
-    cup.glass.material.dispose();
-    cup.glass.material = createLiteGlassMaterial();
-    steam.mesh.geometry.instanceCount = Math.min(steam.mesh.geometry.instanceCount, 60);
     return true;
   }
 
