@@ -13,22 +13,22 @@ export const PALETTE = {
 /**
  * Рендерер: ACES-тонмаппинг делает блики на стекле «фотографическими».
  */
-export function createRenderer(canvas) {
+export function createRenderer(canvas, quality = 'high') {
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: quality !== 'low',
     alpha: false,
     powerPreference: 'high-performance',
     stencil: false,
   });
 
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, quality === 'low' ? 1.25 : 2));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Преломление считаем в половинном разрешении: визуально неотличимо,
   // а кадровое время экономит заметно.
-  renderer.transmissionResolutionScale = 0.6;
+  renderer.transmissionResolutionScale = quality === 'low' ? 0.35 : 0.6;
 
   return renderer;
 }

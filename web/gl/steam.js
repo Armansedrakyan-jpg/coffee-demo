@@ -5,8 +5,7 @@ import { NOISE3D } from './glsl.js';
  * Пар: instanced-квады, которые тащит по полю curl-noise.
  * Всё считает вершинный шейдер — CPU не тратит на это кадр.
  */
-export function createSteam() {
-  const count = 220;
+export function createSteam(count = 220) {
 
   const base = new THREE.PlaneGeometry(1, 1);
   const geometry = new THREE.InstancedBufferGeometry();

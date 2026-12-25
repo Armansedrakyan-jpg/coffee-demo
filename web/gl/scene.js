@@ -6,13 +6,15 @@ import { createBeans } from './beans.js';
 import { createPost } from './post.js';
 import { createFloor } from './floor.js';
 import { createBackdrop } from './backdrop.js';
+import { detectQuality } from './quality.js';
 
 /**
  * Мир сцены. Держит всё состояние анимации и не знает про DOM —
  * получает уже посчитанные значения (прогресс скролла, обжарку, курсор).
  */
 export function createWorld(canvas) {
-  const renderer = createRenderer(canvas);
+  let quality = detectQuality();
+  const renderer = createRenderer(canvas, quality);
   const scene = createScene(renderer);
   const camera = createCamera();
   const lights = addLights(scene);
@@ -20,10 +22,10 @@ export function createWorld(canvas) {
   const cup = createCup();
   scene.add(cup.group);
 
-  const steam = createSteam();
+  const steam = createSteam(quality === 'low' ? 90 : 220);
   cup.group.add(steam.mesh);
 
-  const beans = createBeans(46);
+  const beans = createBeans(quality === 'low' ? 24 : 46);
   scene.add(beans.mesh);
 
   const floor = createFloor();
@@ -54,13 +56,13 @@ export function createWorld(canvas) {
   let pixelRatio = 1;
 
   function initPost() {
-    post = createPost(renderer, scene, camera, { width, height, pixelRatio });
+    post = createPost(renderer, scene, camera, { width, height, pixelRatio, quality });
   }
 
   function setSize(w, h) {
     width = w;
     height = h;
-    pixelRatio = Math.min(devicePixelRatio, 2);
+    pixelRatio = Math.min(devicePixelRatio, quality === 'low' ? 1.25 : 2);
     renderer.setPixelRatio(pixelRatio);
     resize(renderer, camera, w, h);
     if (post) post.setSize(w, h);
@@ -168,8 +170,22 @@ export function createWorld(canvas) {
     post.render(dt, time);
   }
 
+  /** Понижение качества на лету, когда FPS просел. */
+  function downgrade() {
+    if (quality === 'low') return false;
+    quality = 'low';
+    pixelRatio = Math.min(devicePixelRatio, 1.25);
+    renderer.setPixelRatio(pixelRatio);
+    if (post) post.setQuality(pixelRatio, width, height);
+    return true;
+  }
+
   return {
     state,
+    downgrade,
+    get quality() {
+      return quality;
+    },
     setSize,
     update,
     setRoast(v) {
