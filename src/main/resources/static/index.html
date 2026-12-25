@@ -6,8 +6,8 @@
     <title>Cafe La - See — кофе, сваренный как архитектура</title>
     <meta name="description" content="Cafe La - See — специалити-кофейня. Своя обжарка, ручная заварка, тишина в центре города." />
     <meta name="theme-color" content="#0b0806" />
-    <script type="module" crossorigin src="./assets/index-C9ika6KH.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C65hPU9J.css">
+    <script type="module" crossorigin src="./assets/index-DBSvVD1o.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DirQQ2It.css">
   </head>
   <body>
     <div id="loader" class="loader">
@@ -164,38 +164,8 @@
           <span class="eyebrow" data-reveal><i aria-hidden="true"></i>03 — Меню</span>
           <h2 class="h2" data-reveal>Короткое<br /><em>меню</em></h2>
         </div>
-        <div class="menu__grid" data-reveal>
-          <article class="card" data-cursor="hover">
-            <header><h3>Espresso</h3><span>190 ₽</span></header>
-            <p>Ethiopia Guji · 18 г → 36 г за 28 секунд</p>
-            <footer>Цитрус · чёрный чай</footer>
-          </article>
-          <article class="card" data-cursor="hover">
-            <header><h3>Filter V60</h3><span>320 ₽</span></header>
-            <p>Кения Kirinyaga · 15 г → 250 мл</p>
-            <footer>Смородина · тростниковый сахар</footer>
-          </article>
-          <article class="card" data-cursor="hover">
-            <header><h3>Flat White</h3><span>280 ₽</span></header>
-            <p>Brazil Cerrado · 18 г → 42 г, молоко 4%</p>
-            <footer>Карамель · какао</footer>
-          </article>
-          <article class="card" data-cursor="hover">
-            <header><h3>Cold Brew</h3><span>300 ₽</span></header>
-            <p>18 часов при 4°C, без нагрева</p>
-            <footer>Слива · миндаль</footer>
-          </article>
-          <article class="card" data-cursor="hover">
-            <header><h3>Сигнатурный «Ла-Си»</h3><span>420 ₽</span></header>
-            <p>Фильтр, мандарин, тимьян, содовая</p>
-            <footer>Дерзко · сухо · длинно</footer>
-          </article>
-          <article class="card" data-cursor="hover">
-            <header><h3>Cupping-сет</h3><span>690 ₽</span></header>
-            <p>Три лота, три ступени обжарки, вслепую</p>
-            <footer>Для тех, кто хочет выбирать сам</footer>
-          </article>
-        </div>
+        <!-- Карточки генерируются из MENU в web/content.js (см. render.js) -->
+        <div class="menu__grid" data-reveal data-menu-grid></div>
       </section>
 
       <section class="visit" id="visit" data-scene="visit">
@@ -232,9 +202,9 @@
           <p class="book__note" data-book-note role="status" aria-live="polite"></p>
         </form>
         <div class="visit__addr" data-reveal>
-          <span>Цветной бульвар, 21</span>
-          <span>08:00 — 22:00</span>
-          <span>+7 999 123-45-67</span>
+          <span data-contact="address">Цветной бульвар, 21</span>
+          <span data-contact="hours">08:00 — 22:00</span>
+          <span data-contact="phone">+7 999 123-45-67</span>
         </div>
       </section>
     </main>
@@ -243,8 +213,6 @@
       <span>Cafe La - See</span>
       <span>Демо-концепт · 2026</span>
     </footer>
-
-  </body>
-</html>
+
   </body>
 </html>
