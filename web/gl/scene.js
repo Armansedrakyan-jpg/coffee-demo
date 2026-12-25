@@ -64,7 +64,7 @@ export function createWorld(canvas) {
   function setSize(w, h) {
     width = w;
     height = h;
-    pixelRatio = Math.min(devicePixelRatio, quality === 'low' ? 1 : 2);
+    pixelRatio = quality === 'low' ? Math.min(devicePixelRatio, 0.85) : Math.min(devicePixelRatio, 2);
     renderer.setPixelRatio(pixelRatio);
     resize(renderer, camera, w, h);
     if (post) post.setSize(w, h);
@@ -179,7 +179,7 @@ export function createWorld(canvas) {
     if (quality === 'low') return false;
     quality = 'low';
     lite = true;
-    pixelRatio = Math.min(devicePixelRatio, 1);
+    pixelRatio = Math.min(devicePixelRatio, 0.75);
     renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
     renderer.transmissionResolutionScale = 0.35;

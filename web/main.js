@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { createWorld } from './gl/scene.js';
+import { detectQuality } from './gl/quality.js';
 import { ROASTS, PRICE_NOTES, validateBooking } from './content.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -13,6 +14,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* Weak device: drop heavy CSS effects (blend-mode grain, blur over canvas), smooth scroll, cursor. */
+const lowFx = detectQuality() === 'low';
+if (lowFx) document.documentElement.classList.add('lowfx');
 const canvas = $('#gl');
 
 /* ── Loader ─────────────────────────────────────────────────── */
@@ -41,7 +45,7 @@ function runLoader(onDone) {
 
 /* ── Lenis ──────────────────────────────────────────────────── */
 let lenis = null;
-if (!reduced) {
+if (!reduced && !lowFx) {
   lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.95, smoothWheel: true });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((time) => lenis.raf(time * 1000));
@@ -87,11 +91,18 @@ function watchPerf(rawMs) {
   else perf.bad = 0;
   if (perf.bad >= 2) {
     world.downgrade();
+    document.documentElement.classList.add('lowfx');
     perf.done = true;
   }
 }
 
+const MIN_FRAME_MS = 1000 / 30;
 function frame(now) {
+  // Weak device: render at most 30 fps.
+  if (world.quality === 'low' && now - clock.last < MIN_FRAME_MS - 2) {
+    requestAnimationFrame(frame);
+    return;
+  }
   watchPerf(now - clock.last);
   const dt = Math.min((now - clock.last) / 1000, 1 / 20);
   clock.last = now;
