@@ -25,7 +25,21 @@ function glassProfile() {
   return pts;
 }
 
-export function createCup() {
+/** Cheap glass without transmission: no extra scene render pass. */
+export function createLiteGlassMaterial() {
+  return new THREE.MeshStandardMaterial({
+    color: 0xffe9d2,
+    roughness: 0.12,
+    metalness: 0.0,
+    transparent: true,
+    opacity: 0.2,
+    envMapIntensity: 1.6,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+}
+
+export function createCup(quality = 'high') {
   const group = new THREE.Group();
 
   const glass = new THREE.Mesh(
@@ -51,6 +65,12 @@ export function createCup() {
     })
   );
   glass.position.y = -1.1;
+  if (quality === 'low') {
+    glass.material.dispose();
+    glass.material = createLiteGlassMaterial();
+    glass.geometry.dispose();
+    glass.geometry = new THREE.LatheGeometry(glassProfile(), 48);
+  }
   group.add(glass);
 
   // Кофе внутри: почти чёрная жидкость с маслянистым бликом.

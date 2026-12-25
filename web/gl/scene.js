@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createRenderer, createScene, createCamera, addLights, resize, PALETTE } from './env.js';
-import { createCup } from './cup.js';
+import { createCup, createLiteGlassMaterial } from './cup.js';
 import { createSteam } from './steam.js';
 import { createBeans } from './beans.js';
 import { createPost } from './post.js';
@@ -19,7 +19,7 @@ export function createWorld(canvas) {
   const camera = createCamera();
   const lights = addLights(scene);
 
-  const cup = createCup();
+  const cup = createCup(quality);
   scene.add(cup.group);
 
   const steam = createSteam(quality === 'low' ? 90 : 220);
@@ -51,22 +51,25 @@ export function createWorld(canvas) {
   const lookTarget = new THREE.Vector3(0, 0.55, 0);
   const lookNow = new THREE.Vector3(0, 0.55, 0);
 
+  let lite = quality === 'low';
   let width = 1;
   let height = 1;
   let pixelRatio = 1;
 
   function initPost() {
+    if (lite) { post = { setSize() {}, setQuality() {}, render() {} }; return; }
     post = createPost(renderer, scene, camera, { width, height, pixelRatio, quality });
   }
 
   function setSize(w, h) {
     width = w;
     height = h;
-    pixelRatio = Math.min(devicePixelRatio, quality === 'low' ? 1.25 : 2);
+    pixelRatio = Math.min(devicePixelRatio, quality === 'low' ? 1 : 2);
     renderer.setPixelRatio(pixelRatio);
     resize(renderer, camera, w, h);
     if (post) post.setSize(w, h);
     else initPost();
+    if (lite) renderer.setSize(w, h, false);
   }
 
   /**
@@ -167,16 +170,22 @@ export function createWorld(canvas) {
     lights.rim.intensity = 34 + state.roast * 8 + state.agitate * 10;
     lights.key.intensity = 2.2 + state.roast * 0.25;
 
-    post.render(dt, time);
+    if (lite) renderer.render(scene, camera);
+    else post.render(dt, time);
   }
 
   /** Понижение качества на лету, когда FPS просел. */
   function downgrade() {
     if (quality === 'low') return false;
     quality = 'low';
-    pixelRatio = Math.min(devicePixelRatio, 1.25);
+    lite = true;
+    pixelRatio = Math.min(devicePixelRatio, 1);
     renderer.setPixelRatio(pixelRatio);
-    if (post) post.setQuality(pixelRatio, width, height);
+    renderer.setSize(width, height, false);
+    renderer.transmissionResolutionScale = 0.35;
+    cup.glass.material.dispose();
+    cup.glass.material = createLiteGlassMaterial();
+    steam.mesh.geometry.instanceCount = Math.min(steam.mesh.geometry.instanceCount, 60);
     return true;
   }
 
